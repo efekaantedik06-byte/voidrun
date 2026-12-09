@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>VOIDRUN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <div id="game-wrapper">
+    <!-- PIXEL-ART SPLASH / LOADING INTRO SCREEN -->
+    <div id="splash-screen" class="splash-screen" aria-label="VOIDRUN Yükleniyor">
+      <div class="splash-inner">
+        <svg class="splash-emblem" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="10" y="1" width="4" height="1" fill="#ff5500" />
+          <rect x="9" y="2" width="6" height="1" fill="#ff8c2b" />
+          <rect x="10" y="3" width="4" height="1" fill="#ffd166" />
+          <rect x="7" y="4" width="10" height="2" fill="#dce5f7" />
+          <rect x="6" y="6" width="12" height="4" fill="#9aa6c4" />
+          <rect x="8" y="7" width="8" height="2" fill="#121524" />
+          <rect x="9" y="7" width="2" height="1" fill="#ffd166" />
+          <rect x="13" y="7" width="2" height="1" fill="#ffd166" />
+          <rect x="7" y="10" width="10" height="2" fill="#57617d" />
+          <rect x="9" y="12" width="6" height="1" fill="#ff8c2b" />
+          <rect x="2" y="6" width="3" height="1" fill="#ff8c2b" />
+          <rect x="19" y="6" width="3" height="1" fill="#ff8c2b" />
+          <rect x="3" y="8" width="2" height="1" fill="#72efdd" />
+          <rect x="19" y="8" width="2" height="1" fill="#72efdd" />
+        </svg>
+        <div class="splash-sub" data-i18n="menu_subtitle">KARANLIK ZİNDAN</div>
+        <h1 class="splash-logo">VOID<span>RUN</span></h1>
+        <div class="splash-bar-track">
+          <div id="splash-bar-fill" class="splash-bar-fill"></div>
+        </div>
+        <div id="splash-tip" class="splash-tip" data-i18n="splash_loading">ZİNDAN KAPILARI AÇILIYOR...</div>
+        <div class="splash-ver">v1.0 • PIXEL DARK FANTASY</div>
+      </div>
+    </div>
+
+    <canvas id="game-canvas" aria-label="VOIDRUN Oyun Alanı"></canvas>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="overlay hidden" aria-live="polite">
+      <!-- Slim 3px Tower Progress Bar (0 -> 1000pt) -->
+      <div class="tower-progress-track" aria-hidden="true">
+        <div id="hud-tower-progress" class="tower-progress-fill"></div>
+      </div>
+
+      <div class="hud-top">
+        <div class="hud-box">
+          <span class="hud-label" data-i18n="hud_score">SKOR</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+
+        <div class="hud-box">
+          <span class="hud-label" data-i18n="hud_stage">BÖLÜM</span>
+          <span id="hud-stage" class="hud-value stage-accent">1</span>
+        </div>
+
+        <div class="hud-box">
+          <span class="hud-label" data-i18n="hud_coins">ALTIN</span>
+          <span id="hud-coins" class="hud-value highlight">0</span>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-mute-hud" class="icon-btn" type="button" aria-label="Ses Aç/Kapa">🔊</button>
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="Duraklat">⏸</button>
+        </div>
+      </div>
+
+      <!-- VOID FURY & VOID DASH Cooldown Meters -->
+      <div class="hud-meters">
+        <div class="fury-wrap">
+          <span class="fury-label" data-i18n="hud_fury">ÖFKE</span>
+          <div class="fury-track">
+            <div id="hud-fury-fill" class="fury-fill"></div>
+          </div>
+        </div>
+        <div class="fury-wrap dash-meter-wrap">
+          <span class="fury-label dash-label" data-i18n="hud_dash">KILIÇ</span>
+          <div class="fury-track dash-track">
+            <div id="hud-dash-fill" class="dash-fill ready"></div>
+          </div>
+          <span id="hud-dash-time" class="dash-time ready">HAZIR</span>
+        </div>
+        <div class="fury-wrap guard-meter-wrap">
+          <span class="fury-label guard-label" data-i18n="hud_guard">KALKAN</span>
+          <div class="fury-track guard-track">
+            <div id="hud-guard-fill" class="guard-fill ready"></div>
+          </div>
+          <span id="hud-guard-time" class="guard-time ready">HAZIR</span>
+        </div>
+      </div>
+
+      <!-- Sleek Boss HP Bar (Visible during Giant Biome Boss Waves) -->
+      <div id="boss-hud" class="boss-hud hidden">
+        <div class="boss-hud-row">
+          <span id="boss-hud-name" class="boss-hud-name">KIZIL EJDERHA</span>
+          <span id="boss-hud-hp-txt" class="boss-hud-pct">100%</span>
+        </div>
+        <div class="boss-hp-track">
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <!-- Active Buffs & Combo Pills -->
+      <div id="buff-bar" class="buff-bar">
+        <span id="pill-fury" class="buff-pill pill-fury hidden">VOID FURY 0s</span>
+        <span id="pill-dark" class="buff-pill pill-dark hidden">KARANLIK 3X 0s</span>
+        <span id="pill-shield" class="buff-pill pill-shield hidden">KALKAN</span>
+        <span id="pill-magnet" class="buff-pill pill-magnet hidden">MIKNATIS 0s</span>
+        <span id="pill-double" class="buff-pill pill-double hidden">2X SKOR 0s</span>
+        <span id="pill-slow" class="buff-pill pill-slow hidden">YAVAŞ 0s</span>
+        <span id="pill-bonus" class="buff-pill pill-bonus hidden">🌀 HAZİNE BOYUTU 0s</span>
+        <span id="pill-onfire" class="buff-pill pill-onfire hidden">🔥 ALEV 1.5X</span>
+        <span id="pill-combo" class="buff-pill pill-combo hidden">KOMBO x2</span>
+      </div>
+
+      <div id="mission-toast" class="mission-toast hidden">GÖREV TAMAMLANDI! +30 ALTIN</div>
+      <div id="stage-banner" class="stage-banner hidden">BÖLÜM 2!</div>
+
+      <!-- First-Run Animated Visual Swipe Tutorial (4 Directions) -->
+      <div id="tutorial-overlay" class="tutorial-overlay hidden" aria-hidden="true">
+        <div class="tut-item">
+          <div class="tut-arrow tut-up">▲</div>
+          <div class="tut-text"><span data-i18n="tut_up_title">YUKARI KAYDIR</span><br /><span
+              data-i18n="tut_up_sub">ZIPLA</span></div>
+        </div>
+        <div class="tut-item">
+          <div class="tut-arrow tut-down">▼</div>
+          <div class="tut-text"><span data-i18n="tut_down_title">AŞAĞI KAYDIR</span><br /><span
+              data-i18n="tut_down_sub">EĞİL</span></div>
+        </div>
+        <div class="tut-item">
+          <div class="tut-arrow tut-left">◀</div>
+          <div class="tut-text"><span data-i18n="tut_left_title">SOLA KAYDIR</span><br /><span
+              data-i18n="tut_left_sub">KALKAN AÇ</span></div>
+        </div>
+        <div class="tut-item">
+          <div class="tut-arrow tut-right">▶</div>
+          <div class="tut-text"><span data-i18n="tut_right_title">SAĞA KAYDIR</span><br /><span
+              data-i18n="tut_right_sub">KILIÇ ATILIMI</span></div>
+        </div>
+      </div>
+
+      <div id="tap-hint" class="tap-hint" data-i18n="tap_hint">▲ ZIPLA | ▼ EĞİL | ◀ KALKAN | ▶ KILIÇ</div>
+
+      <!-- FREEZE-FRAME INTERACTIVE CHARACTER CALLOUT TUTORIAL -->
+      <div id="freeze-tutorial" class="freeze-tutorial hidden" aria-live="assertive">
+        <div class="freeze-callout">
+          <div class="freeze-arrow-ptr">◀</div>
+          <div id="freeze-tut-step" class="freeze-tut-step">1 / 4</div>
+          <div id="freeze-tut-icon" class="freeze-tut-icon">▲</div>
+          <div id="freeze-tut-title" class="freeze-tut-title">YUKARI KAYDIR</div>
+          <div id="freeze-tut-desc" class="freeze-tut-desc">Dikenlerin ve çukurların üzerinden zıplamak için yukarı kaydır!</div>
+          <button id="btn-freeze-tut-next" class="freeze-tut-btn" type="button" data-i18n="tut_try_now">DENEMEK İÇİN KAYDIR / DOKUN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pause-screen" class="overlay screen-panel hidden">
+      <div class="panel-card">
+        <div class="logo-subtitle" data-i18n="pause_sub">OYUN DURAKLATILDI</div>
+        <h2 class="pause-title" data-i18n="pause_title">DURAKLAT</h2>
+        <div class="btn-group">
+          <button id="btn-resume" class="pixel-btn btn-primary" type="button" data-i18n="btn_resume">DEVAM ET</button>
+          <button id="btn-pause-restart" class="pixel-btn btn-secondary" type="button" data-i18n="btn_restart">TEKRAR
+            OYNA</button>
+          <button id="btn-pause-menu" class="pixel-btn btn-secondary" type="button" data-i18n="btn_menu">ANA
+            MENÜ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU (Cardless Pixel-Art Pro Layout) -->
+    <div id="menu-screen" class="overlay screen-panel menu-full">
+      <div class="menu-shell">
+        <div class="menu-top-bar menu-top-grid">
+          <div class="menu-top-gold">
+            <span class="top-gold-icon">🪙</span>
+            <span id="menu-coins" class="top-gold-val coin-color">0</span>
+          </div>
+          <div class="menu-top-record">
+            <span class="top-rec-lbl" data-i18n="stat_best">REKOR</span>
+            <span id="menu-highscore" class="top-rec-val highlight">0</span>
+          </div>
+          <div class="menu-top-actions">
+            <button id="btn-lang-menu" class="menu-icon-plain" type="button" aria-label="Language">TR</button>
+            <button id="btn-mute-menu" class="menu-icon-plain" type="button" aria-label="Ses Aç/Kapa">🔊</button>
+            <button id="btn-settings" class="menu-icon-plain" type="button" aria-label="Ayarlar">⚙️</button>
+          </div>
+        </div>
+
+        <!-- Enlarged Cardless Pixel-Art Side Rails -->
+        <div class="menu-side-rail rail-left">
+          <button id="btn-wheel-menu" class="menu-rail-btn wheel-btn" type="button" aria-label="Şans Çarkı">
+            <span class="rail-icon">🎡</span>
+            <span class="rail-lbl" data-i18n="rail_wheel">ÇARK</span>
+          </button>
+          <button id="btn-daily-menu" class="menu-rail-btn" type="button" aria-label="7 Günlük Ödül">
+            <span class="rail-icon">📅</span>
+            <span class="rail-lbl" data-i18n="rail_daily">ÖDÜL</span>
+          </button>
+          <button id="btn-chests" class="menu-rail-btn" type="button" aria-label="Sandık">
+            <span class="rail-icon">🎁</span>
+            <span class="rail-lbl" data-i18n="btn_chests">SANDIK</span>
+          </button>
+        </div>
+
+        <div class="menu-side-rail rail-right">
+          <button id="btn-friends-menu" class="menu-rail-btn" type="button" aria-label="Arkadaşlar">
+            <span class="rail-icon">👥</span>
+            <span class="rail-lbl" data-i18n="rail_friends">DOST</span>
+          </button>
+          <button id="btn-guide-menu" class="menu-rail-btn" type="button" aria-label="Nasıl Oynanır">
+            <span class="rail-icon">?</span>
+            <span class="rail-lbl" data-i18n="rail_guide">REHBER</span>
+          </button>
+          <button id="btn-challenge-menu" class="menu-rail-btn" type="button" aria-label="Günlük Meydan Okuma">
+            <span class="rail-icon">🎯</span>
+            <span class="rail-lbl" data-i18n="rail_challenge">SINAV</span>
+          </button>
+        </div>
+
+        <div class="menu-hero">
+          <svg class="pixel-emblem" viewBox="0 0 24 14" width="66" height="38" shape-rendering="crispEdges"
+            aria-hidden="true">
+            <rect x="10" y="1" width="4" height="1" fill="#ff5500" />
+            <rect x="9" y="2" width="6" height="1" fill="#ff8c2b" />
+            <rect x="10" y="3" width="4" height="1" fill="#ffd166" />
+            <rect x="7" y="4" width="10" height="2" fill="#dce5f7" />
+            <rect x="6" y="6" width="12" height="4" fill="#9aa6c4" />
+            <rect x="8" y="7" width="8" height="2" fill="#121524" />
+            <rect x="9" y="7" width="2" height="1" fill="#ffd166" />
+            <rect x="13" y="7" width="2" height="1" fill="#ffd166" />
+            <rect x="7" y="10" width="10" height="2" fill="#57617d" />
+            <rect x="9" y="12" width="6" height="1" fill="#ff8c2b" />
+            <rect x="2" y="6" width="3" height="1" fill="#ff8c2b" />
+            <rect x="19" y="6" width="3" height="1" fill="#ff8c2b" />
+            <rect x="3" y="8" width="2" height="1" fill="#72efdd" />
+            <rect x="19" y="8" width="2" height="1" fill="#72efdd" />
+          </svg>
+          <div class="logo-subtitle" data-i18n="menu_subtitle">KARANLIK ZİNDAN</div>
+          <h1 class="game-logo">VOID<span>RUN</span></h1>
+          <span id="menu-rank-badge" class="hidden"></span>
+        </div>
+
+        <div class="menu-dock">
+          <div id="menu-tower-badge" class="menu-tower-line">🏰 1000 PUAN: KULE GÖREVİ (KULELERİ KURTAR)</div>
+
+          <div class="menu-pixel-stack">
+            <button id="btn-play" class="pixel-text-btn play-hero-btn" type="button" data-i18n="btn_play">BAŞLA</button>
+            <button id="btn-market" class="pixel-text-btn market-text-btn" type="button" data-i18n="btn_market">MARKET</button>
+            <button id="btn-badges" class="pixel-text-btn badges-text-btn" type="button" data-i18n="btn_badges">ROZETLER</button>
+          </div>
+
+          <div class="menu-missions-strip">
+            <div class="missions-title" data-i18n="missions_title">AKTİF GÖREVLER</div>
+            <div id="menu-missions-list" class="missions-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPACT FIRST-RUN GUIDE SCREEN -->
+    <div id="guide-screen" class="overlay screen-panel hidden">
+      <div class="panel-card guide-card">
+        <div class="logo-subtitle" data-i18n="guide_sub">NASIL OYNANIR?</div>
+        <h2 class="market-title guide-title" data-i18n="guide_title">ŞÖVALYE REHBERİ</h2>
+        <div class="guide-list">
+          <div class="guide-row">
+            <span class="guide-key key-move">▲▼</span>
+            <div class="guide-info">
+              <div class="guide-head" data-i18n="guide_move_h">ZIPLA & EĞİL</div>
+              <div class="guide-desc" data-i18n="guide_move_d">Yukarı kaydırarak diken ve çukurlardan atla; aşağı kaydırarak yüksek yarasaların altından geç.</div>
+            </div>
+          </div>
+          <div class="guide-row">
+            <span class="guide-key key-dash">▶</span>
+            <div class="guide-info">
+              <div class="guide-head" data-i18n="guide_dash_h">SAĞA: KILIÇ ATILIMI</div>
+              <div class="guide-desc" data-i18n="guide_dash_d">Önündeki diken, taş blok, iskelet ve boss mermilerini parçalamak için kullan!</div>
+            </div>
+          </div>
+          <div class="guide-row">
+            <span class="guide-key key-guard">◀</span>
+            <div class="guide-info">
+              <div class="guide-head" data-i18n="guide_guard_h">SOLA: KALKAN ÇEK</div>
+              <div class="guide-desc" data-i18n="guide_guard_d">Gökten düşen meteor yağmurunu ve boss saldırılarını hasarsız bloklamak için kullan!</div>
+            </div>
+          </div>
+          <div class="guide-row">
+            <span class="guide-key key-gold">●</span>
+            <div class="guide-info">
+              <div class="guide-head" data-i18n="guide_gold_h">ALTIN KARŞI KÜRE</div>
+              <div class="guide-desc" data-i18n="guide_gold_d">Boss'un rastgele attığı sarı küreye dokun, geri yansıtıp Boss'a büyük hasar ver!</div>
+            </div>
+          </div>
+        </div>
+        <button id="btn-guide-start" class="pixel-btn btn-primary" type="button" data-i18n="guide_interactive_btn">▶ CANLI REHBERİ BAŞLAT</button>
+      </div>
+    </div>
+
+    <!-- MARKET SCREEN (Tabbed: Zırhlar, Yükseltmeler, Eşyalar) -->
+    <div id="market-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="market_sub">ZİNDAN TÜCCARI</div>
+            <h2 class="market-title" data-i18n="market_title">MARKET</h2>
+          </div>
+          <div class="market-balance">
+            <span class="stat-label" data-i18n="stat_gold">ALTIN</span>
+            <span id="market-coins" class="stat-value coin-color">0</span>
+          </div>
+        </div>
+
+        <div class="market-tabs market-tabs-5">
+          <button id="tab-skins" class="market-tab active" type="button" data-i18n="tab_skins">ZIRHLAR</button>
+          <button id="tab-upgrades" class="market-tab" type="button" data-i18n="tab_upgrades">YÜKSELTME</button>
+          <button id="tab-items" class="market-tab" type="button" data-i18n="tab_items">EŞYALAR</button>
+          <button id="tab-pets" class="market-tab" type="button" data-i18n="tab_pets">YOLDAŞ</button>
+          <button id="tab-trails" class="market-tab" type="button" data-i18n="tab_trails">İZLER</button>
+        </div>
+
+        <div id="market-skins-list" class="market-list"></div>
+        <div id="market-upgrades-list" class="market-list hidden"></div>
+        <div id="market-items-list" class="market-list hidden"></div>
+        <div id="market-pets-list" class="market-list hidden"></div>
+        <div id="market-trails-list" class="market-list hidden"></div>
+
+        <button id="btn-market-back" class="pixel-btn btn-secondary market-back-btn" type="button"
+          data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- STANDALONE CHESTS SCREEN (Opened directly from Main Menu 🎁 SANDIK) -->
+    <div id="chests-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="market_sub">ZİNDAN TÜCCARI</div>
+            <h2 class="market-title" data-i18n="tab_chests">SANDIK</h2>
+          </div>
+          <div class="market-balance">
+            <span class="stat-label" data-i18n="stat_gold">ALTIN</span>
+            <span id="chests-coins" class="stat-value coin-color">0</span>
+          </div>
+        </div>
+
+        <div id="market-chests-list" class="market-list"></div>
+
+        <button id="btn-chests-back" class="pixel-btn btn-secondary market-back-btn" type="button"
+          data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- 7-DAY DAILY REWARD SCREEN -->
+    <div id="daily-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="daily_sub">HER GÜN BÜYÜYEN HEDİYELER</div>
+            <h2 class="market-title" data-i18n="daily_title">7 GÜNLÜK ÖDÜL</h2>
+          </div>
+        </div>
+
+        <div id="daily-grid" class="daily-grid"></div>
+
+        <div class="btn-group">
+          <button id="btn-daily-claim" class="pixel-btn btn-primary" type="button" data-i18n="btn_claim">ÖDÜLÜ AL!</button>
+          <button id="btn-daily-back" class="pixel-btn btn-secondary" type="button" data-i18n="btn_back">GERİ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANIMATED CHEST OPENING SCREEN -->
+    <div id="chest-open-screen" class="overlay screen-panel hidden">
+      <div class="panel-card chest-open-card">
+        <div id="chest-open-tier" class="record-badge rescue-badge">👑 KRALİYET SANDIĞI</div>
+        <div id="chest-stage-wrap" class="chest-stage-wrap">
+          <div class="chest-glow-ring"></div>
+          <div id="chest-anim-icon" class="chest-anim-icon shaking">🎁</div>
+        </div>
+        <h2 id="chest-reward-title" class="rescue-title">AÇILIYOR...</h2>
+        <p id="chest-reward-desc" class="gameover-subtitle">Sandık mührü kırılıyor...</p>
+        <button id="btn-chest-close" class="pixel-btn btn-primary hidden" type="button"
+          data-i18n="btn_collect">TOPLA!</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div id="settings-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="settings_sub">OYUN TERCİHLERİ</div>
+            <h2 class="market-title" data-i18n="settings_title">AYARLAR</h2>
+          </div>
+        </div>
+
+        <div class="market-list">
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_lang_name">Dil / Language</div>
+              <div class="item-desc" data-i18n="set_lang_desc">Türkçe veya İngilizce arayüz</div>
+            </div>
+            <button id="set-lang" class="mini-btn active" type="button">TÜRKÇE</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_music_name">8-Bit Müzik</div>
+              <div class="item-desc" data-i18n="set_music_desc">Arka plan zindan melodisi</div>
+            </div>
+            <button id="set-music" class="mini-btn" type="button">AÇIK</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_theme_name">Müzik Teması</div>
+              <div class="item-desc" data-i18n="set_theme_desc">3 farklı retro 8-bit melodi</div>
+            </div>
+            <button id="set-music-theme" class="mini-btn owned" type="button">KLASİK</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_sfx_name">Ses Efektleri</div>
+              <div class="item-desc" data-i18n="set_sfx_desc">Zıplama, altın ve engel sesleri</div>
+            </div>
+            <button id="set-sfx" class="mini-btn" type="button">AÇIK</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_vib_name">Titreşim</div>
+              <div class="item-desc" data-i18n="set_vib_desc">Mobil dokunsal geri bildirim</div>
+            </div>
+            <button id="set-vibrate" class="mini-btn" type="button">AÇIK</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_fx_name">Grafik & Efektler</div>
+              <div class="item-desc" data-i18n="set_fx_desc">Atmosfer parçacıkları ve ekstra efektler</div>
+            </div>
+            <button id="set-effects" class="mini-btn" type="button">YÜKSEK</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_sens_name">Kaydırma Hassasiyeti</div>
+              <div class="item-desc" data-i18n="set_sens_desc">Yukarı / aşağı / sağa kaydırma mesafesi</div>
+            </div>
+            <button id="set-sensitivity" class="mini-btn owned" type="button">NORMAL</button>
+          </div>
+
+          <div class="rename-box">
+            <div class="rename-label" data-i18n="promo_lbl">🎁 HEDİYE / PROMOSYON KODU</div>
+            <div class="rename-row">
+              <input id="promo-input" class="rename-input" type="text" maxlength="16" placeholder="VOID2026" autocomplete="off" />
+              <button id="btn-redeem-promo" class="mini-btn active" type="button" data-i18n="btn_redeem">KULLAN</button>
+            </div>
+            <div id="promo-msg" class="social-msg"></div>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_logout_name">Hesaptan Çık</div>
+              <div class="item-desc" data-i18n="set_logout_desc">Bulut kaydın korunur, giriş ekranına döner</div>
+            </div>
+            <button id="set-logout" class="mini-btn owned" type="button" data-i18n="btn_logout">ÇIKIŞ YAP</button>
+          </div>
+
+          <div class="market-item">
+            <div>
+              <div class="item-name" data-i18n="set_reset_name">İlerlemeyi Sıfırla</div>
+              <div class="item-desc" data-i18n="set_reset_desc">Rekor, altın ve zırhları siler</div>
+            </div>
+            <button id="set-reset" class="mini-btn danger-btn" type="button">SIFIRLA</button>
+          </div>
+        </div>
+
+        <button id="btn-settings-back" class="pixel-btn btn-secondary market-back-btn" type="button"
+          data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- BADGES & STATS SCREEN -->
+    <div id="badges-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="badges_sub">ŞÖVALYE ARŞİVİ</div>
+            <h2 class="market-title" data-i18n="badges_title">ROZETLER</h2>
+          </div>
+        </div>
+
+        <div class="market-tabs badges-tabs-3">
+          <button id="tab-badges-main" class="market-tab active" type="button" data-i18n="tab_badges_main">ROZETLER</button>
+          <button id="tab-badges-atlas" class="market-tab" type="button" data-i18n="tab_badges_atlas">25 BİYOM</button>
+          <button id="tab-badges-stats" class="market-tab" type="button" data-i18n="tab_badges_stats">İSTATİSTİK</button>
+        </div>
+
+        <div id="badges-main-wrap">
+          <div id="badges-stats" class="badges-stats-grid"></div>
+          <div class="collection-header" data-i18n="collection_title">KULE KOLEKSİYONU</div>
+          <div id="badges-collection" class="collection-grid"></div>
+          <div id="princess-rename-box" class="princess-rename-box hidden">
+            <div class="rename-label" data-i18n="princess_rename_lbl">👸 PRENSESİN ADI</div>
+            <div class="rename-row">
+              <input id="princess-name-input" class="rename-input" type="text" maxlength="18" placeholder="Yeni isim yaz..." />
+              <button id="btn-save-princess-name" class="mini-btn active" type="button" data-i18n="btn_save">KAYDET</button>
+            </div>
+          </div>
+          <div id="badges-list" class="market-list"></div>
+        </div>
+
+        <div id="badges-atlas-wrap" class="hidden">
+          <div id="atlas-count" class="collection-header">KEŞFEDİLEN BİYOM: 1 / 25</div>
+          <div id="atlas-list" class="market-list"></div>
+        </div>
+
+        <div id="badges-stats-wrap" class="hidden">
+          <div id="stats-card-grid" class="stats-profile-grid"></div>
+        </div>
+
+        <button id="btn-badges-back" class="pixel-btn btn-secondary market-back-btn" type="button"
+          data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- DAILY LUCKY WHEEL SCREEN -->
+    <div id="wheel-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card wheel-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="wheel_sub">GÜNDE 1 ÜCRETSİZ ÇEVİRME</div>
+            <h2 class="market-title" data-i18n="wheel_title">ŞANS ÇARKI</h2>
+          </div>
+        </div>
+
+        <div class="wheel-stage">
+          <div class="wheel-pointer">▼</div>
+          <div id="wheel-disc" class="wheel-disc"></div>
+        </div>
+        <div id="wheel-result" class="wheel-result" data-i18n="wheel_ready_msg">Çarkı çevir ve bugünün ödülünü kap!</div>
+
+        <button id="btn-wheel-spin" class="pixel-btn btn-primary" type="button" data-i18n="wheel_spin_btn">ÇARKI ÇEVİR!</button>
+        <button id="btn-wheel-ad" class="pixel-btn btn-ad hidden" type="button" data-i18n="btn_wheel_ad">🎬 REKLAM İZLE &amp; +1 ÇEVİRME</button>
+        <button id="btn-wheel-back" class="pixel-btn btn-secondary market-back-btn" type="button" data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- DAILY SPECIAL CHALLENGE SCREEN -->
+    <div id="challenge-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card challenge-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="ch_sub">HER GÜN YENİ ÖZEL KURAL</div>
+            <h2 class="market-title" data-i18n="ch_title">GÜNLÜK SINAV</h2>
+          </div>
+        </div>
+
+        <div class="challenge-hero">
+          <div id="challenge-icon" class="challenge-icon">🎯</div>
+          <div id="challenge-name" class="challenge-name">KARANLIK MARATON</div>
+          <p id="challenge-desc" class="challenge-desc">Sürekli Karanlık Mod ile 800 puana ulaş!</p>
+          <div id="challenge-reward" class="challenge-reward-pill">🏆 +500 ALTIN</div>
+          <div id="challenge-status" class="challenge-status"></div>
+        </div>
+
+        <button id="btn-challenge-start" class="pixel-btn btn-primary" type="button" data-i18n="ch_start_btn">🎯 SINAVA BAŞLA!</button>
+        <button id="btn-challenge-back" class="pixel-btn btn-secondary market-back-btn" type="button" data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- FIRST-LAUNCH REGISTER / LOGIN AUTH SCREEN -->
+    <div id="onboarding-screen" class="overlay screen-panel hidden">
+      <div class="panel-card onboard-card">
+        <div class="logo-subtitle" data-i18n="onboard_sub">VOIDRUN'A HOŞ GELDİN</div>
+        <h2 id="auth-title" class="market-title onboard-title" data-i18n="auth_register_title">KAYIT OL</h2>
+
+        <div class="market-tabs badges-tabs auth-tabs">
+          <button id="tab-auth-register" class="market-tab active" type="button" data-i18n="tab_register">KAYIT OL</button>
+          <button id="tab-auth-login" class="market-tab" type="button" data-i18n="tab_login">GİRİŞ YAP</button>
+        </div>
+
+        <p id="auth-warn" class="onboard-warn" data-i18n="onboard_warn">Kullanıcı adın benzersizdir ve bir kez seçildikten sonra ASLA değiştirilemez!</p>
+
+        <div id="username-input-row" class="auth-fields">
+          <input id="username-input" class="rename-input auth-input" type="text" maxlength="14" placeholder="Kullanıcı adı (3-14)" autocomplete="username" />
+          <input id="password-input" class="rename-input auth-input" type="password" maxlength="24" placeholder="Şifre (en az 4 karakter)" autocomplete="current-password" />
+        </div>
+        <div id="username-msg" class="social-msg"></div>
+        <button id="btn-claim-username" class="pixel-btn btn-primary onboard-btn" type="button" data-i18n="btn_register_go">KAYIT OL &amp; BAŞLA</button>
+        <button id="btn-onboard-back" class="pixel-btn btn-secondary onboard-btn" type="button" data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- FRIENDS & INVITE LINK SCREEN -->
+    <div id="friends-screen" class="overlay screen-panel hidden">
+      <div class="panel-card market-card">
+        <div class="market-header">
+          <div>
+            <div class="logo-subtitle" data-i18n="friends_sub">ARKADAŞ EKLE &amp; DAVET ET</div>
+            <h2 class="market-title" data-i18n="friends_title">ARKADAŞLAR</h2>
+          </div>
+          <div id="username-locked-display" class="username-pill hidden"></div>
+        </div>
+
+        <div class="market-tabs badges-tabs">
+          <button id="tab-social-friends" class="market-tab active" type="button" data-i18n="tab_friends">ARKADAŞLAR</button>
+          <button id="tab-social-global" class="market-tab" type="button" data-i18n="tab_global_top">🌍 DÜNYA TOP 20</button>
+        </div>
+
+        <div id="social-friends-wrap">
+          <div class="rename-box">
+            <div class="rename-label" data-i18n="add_friend_lbl">ARKADAŞ EKLE (KULLANICI ADIYLA)</div>
+            <div class="rename-row">
+              <input id="friend-input" class="rename-input" type="text" maxlength="14" placeholder="KaranlikLord" />
+              <button id="btn-add-friend" class="mini-btn active" type="button" data-i18n="btn_add">EKLE</button>
+            </div>
+            <div id="friend-msg" class="social-msg"></div>
+          </div>
+
+          <div class="rename-box invite-box">
+            <div class="rename-label" data-i18n="invite_lbl">🔗 DAVET LİNKİ İLE EKLEŞ</div>
+            <div id="invite-link-preview" class="invite-link-code">voidrun.app/?add=...</div>
+            <button id="btn-share-invite" class="pixel-btn btn-market invite-share-btn" type="button" data-i18n="btn_share_invite">🔗 DAVET LİNKİNİ PAYLAŞ / KOPYALA</button>
+            <div id="invite-msg" class="social-msg"></div>
+          </div>
+
+          <div class="collection-header" data-i18n="friends_board_title">ARKADAŞ SIRALAMASI</div>
+          <div id="friends-list" class="market-list"></div>
+        </div>
+
+        <div id="social-global-wrap" class="hidden">
+          <div class="collection-header" data-i18n="global_board_title">🌍 DÜNYA EN İYİ 20 ŞÖVALYE</div>
+          <div id="global-board-list" class="market-list"></div>
+        </div>
+
+        <button id="btn-friends-back" class="pixel-btn btn-secondary market-back-btn" type="button" data-i18n="btn_back">GERİ</button>
+      </div>
+    </div>
+
+    <!-- TOWER MINIGAME SCREEN (Opens every 1000 points with 6 rotating challenges!) -->
+    <div id="minigame-screen" class="overlay screen-panel hidden">
+      <div class="panel-card minigame-card">
+        <div id="mg-badge" class="record-badge rescue-badge">1. KULE KAPILARI AÇILDI!</div>
+        <h2 id="mg-title" class="rescue-title">KAFESİ KIR!</h2>
+        <p id="mg-status" class="gameover-subtitle">Parlak yeşil alanda vur ve kilitleri kır!</p>
+
+        <div class="mg-meta">
+          <span id="mg-locks" class="mg-pill">KİLİT: 0 / 3</span>
+          <span id="mg-lives" class="mg-pill mg-hearts">❤️❤️❤️</span>
+        </div>
+
+        <!-- Mode 1: Lock Breaker Timing Bar -->
+        <div id="mg-locks-wrap">
+          <div class="mg-bar-track">
+            <div id="mg-zone" class="mg-target-zone"></div>
+            <div id="mg-cursor" class="mg-cursor"></div>
+          </div>
+          <button id="btn-mg-strike" class="pixel-btn btn-primary mg-strike-btn" type="button" data-i18n="mg_strike">VUR!</button>
+        </div>
+
+        <!-- Mode 2: Guardian Duel Reflex -->
+        <div id="mg-duel-wrap" class="hidden">
+          <div id="mg-duel-prompt" class="mg-duel-prompt">YUKARIDAN SALDIRI!</div>
+          <div class="mg-timer-track">
+            <div id="mg-duel-bar" class="mg-timer-fill"></div>
+          </div>
+          <div class="mg-duel-btns">
+            <button id="btn-mg-duel-up" class="pixel-btn btn-primary" type="button" data-i18n="mg_duel_up_btn">YUKARI</button>
+            <button id="btn-mg-duel-down" class="pixel-btn btn-market" type="button" data-i18n="mg_duel_down_btn">AŞAĞI</button>
+          </div>
+        </div>
+
+        <!-- Mode 3: Ancient Rune Seal -->
+        <div id="mg-runes-wrap" class="hidden">
+          <div class="mg-timer-track">
+            <div id="mg-rune-bar" class="mg-timer-fill"></div>
+          </div>
+          <div class="mg-runes-grid">
+            <button id="btn-mg-rune-0" class="rune-btn" type="button">ᚠ</button>
+            <button id="btn-mg-rune-1" class="rune-btn" type="button">ᚢ</button>
+            <button id="btn-mg-rune-2" class="rune-btn" type="button">ᚦ</button>
+            <button id="btn-mg-rune-3" class="rune-btn" type="button">ᚨ</button>
+          </div>
+        </div>
+
+        <!-- Mode 4: Chain Breaker (Rapid Mash) -->
+        <div id="mg-mash-wrap" class="hidden">
+          <div class="mg-timer-track">
+            <div id="mg-mash-timer" class="mg-timer-fill"></div>
+          </div>
+          <div class="mg-mash-track">
+            <div id="mg-mash-fill" class="mg-mash-fill"></div>
+          </div>
+          <button id="btn-mg-mash" class="pixel-btn btn-primary mg-strike-btn" type="button" data-i18n="mg_mash_btn">HIZLI BAS!</button>
+        </div>
+
+        <!-- Mode 5: Arcane Memory Sequence -->
+        <div id="mg-memory-wrap" class="hidden">
+          <div id="mg-memory-phase" class="mg-duel-prompt">SIRAYI İZLE...</div>
+          <div class="mg-runes-grid">
+            <button id="btn-mg-mem-0" class="rune-btn mem-btn" type="button">🔥</button>
+            <button id="btn-mg-mem-1" class="rune-btn mem-btn" type="button">❄️</button>
+            <button id="btn-mg-mem-2" class="rune-btn mem-btn" type="button">⚡</button>
+            <button id="btn-mg-mem-3" class="rune-btn mem-btn" type="button">☠️</button>
+          </div>
+        </div>
+
+        <!-- Mode 6: Mimic Chest Hunt -->
+        <div id="mg-mimic-wrap" class="hidden">
+          <div id="mg-mimic-prompt" class="mg-duel-prompt">ANAHTARI TAKİP ET!</div>
+          <div class="mg-mimic-row">
+            <button id="btn-mg-mimic-0" class="rune-btn mimic-btn" type="button">📦</button>
+            <button id="btn-mg-mimic-1" class="rune-btn mimic-btn" type="button">📦</button>
+            <button id="btn-mg-mimic-2" class="rune-btn mimic-btn" type="button">📦</button>
+          </div>
+        </div>
+
+        <!-- Modes 7-25: Dynamic 25-Tower Minigames Arena -->
+        <div id="mg-custom-wrap" class="hidden"></div>
+      </div>
+    </div>
+
+    <!-- PRINCESS RESCUED VICTORY SCREEN (1000-Point Tower Quest!) -->
+    <div id="rescue-screen" class="overlay screen-panel hidden">
+      <div class="panel-card rescue-card">
+        <div class="record-badge rescue-badge" data-i18n="rescue_badge">👑 KULE GÖREVİ TAMAMLANDI!</div>
+        <h2 id="rescue-title" class="rescue-title" data-i18n="rescue_title">PRENSES KURTARILDI!</h2>
+        <p id="rescue-sub" class="gameover-subtitle" data-i18n="rescue_sub">Karanlık Kule'yi aştın ve prensesi özgür bıraktın!</p>
+
+        <div class="stats-grid">
+          <div class="stat-row">
+            <span class="stat-label" data-i18n="rescue_reward">KULE ÖDÜLÜ</span>
+            <span id="rescue-reward" class="stat-value coin-color">+250 ALTIN</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label" data-i18n="rescue_score">ANLIK SKOR</span>
+            <span id="rescue-score" class="stat-value">1000</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label" data-i18n="rescue_total">TOPLAM KURTARMA</span>
+            <span id="rescue-total" class="stat-value highlight">1</span>
+          </div>
+        </div>
+
+        <div id="rescue-boons-wrap" class="boons-wrap">
+          <div id="rescue-boons-title" class="boons-title" data-i18n="boon_pick_title">🃏 1 LÜTUF KARTI SEÇ</div>
+          <div id="rescue-boons-grid" class="boons-grid"></div>
+        </div>
+
+        <div class="rescue-countdown-wrap">
+          <span class="stat-label" data-i18n="rescue_continuing">KOŞU DEVAM EDİYOR</span>
+          <span id="rescue-countdown" class="rescue-countdown-num">3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN (Cardless Pixel-Art Hierarchy) -->
+    <div id="gameover-screen" class="overlay screen-panel gameover-full hidden">
+      <div class="gameover-clean-shell">
+        <div class="go-top-block">
+          <div id="new-record-badge" class="record-badge hidden" data-i18n="new_record">YENİ REKOR!</div>
+          <h2 id="gameover-title" class="go-header-title" data-i18n="gameover_title">OYUN BİTTİ</h2>
+          <div id="go-score" class="go-big-score">0</div>
+          <div class="go-coin-line">
+            <span class="go-coin-icon">🪙</span>
+            <span id="go-coins" class="coin-color">+0</span>
+          </div>
+          <div id="go-stage" class="go-stage-line stage-accent">1</div>
+          <p id="gameover-subtitle" class="hidden"></p>
+          <span id="go-highscore" class="hidden">0</span>
+        </div>
+
+        <div class="go-pixel-actions">
+          <button id="btn-restart" class="pixel-text-btn play-hero-btn" type="button" data-i18n="btn_restart">TEKRAR OYNA</button>
+          <button id="btn-revive-ad" class="pixel-text-btn ad-text-btn hidden" type="button" data-i18n="btn_revive_ad">🎬 REKLAM İZLE &amp; CANLAN</button>
+          <button id="btn-revive" class="pixel-text-btn revive-text-btn hidden" type="button" data-i18n="btn_revive">İKİNCİ ŞANS (150 ALTIN)</button>
+          <button id="btn-menu" class="pixel-text-btn muted-text-btn" type="button" data-i18n="btn_menu">ANA MENÜ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMOB REWARDED AD PREVIEW MODAL (Web Fallback — Native uses real AdMob SDK) -->
+    <div id="ad-modal" class="overlay screen-panel hidden">
+      <div class="panel-card ad-modal-card">
+        <div class="logo-subtitle" data-i18n="ad_sub">ADMOB ÖDÜLLÜ REKLAM</div>
+        <h2 id="ad-modal-reward" class="market-title" data-i18n="ad_title">ÖDÜL HAZIRLANIYOR</h2>
+        <div class="ad-countdown-ring">
+          <span id="ad-modal-countdown" class="ad-countdown-num">3</span>
+        </div>
+        <div class="ad-progress-track">
+          <div id="ad-modal-fill" class="ad-progress-fill"></div>
+        </div>
+        <button id="btn-ad-cancel" class="pixel-btn btn-secondary" type="button" data-i18n="ad_cancel">KAPAT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Game Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/native.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/obstacles.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/minigames.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>

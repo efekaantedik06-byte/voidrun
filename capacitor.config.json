@@ -1,0 +1,15 @@
+{
+  "appId": "com.voidrun.game",
+  "appName": "VOIDRUN",
+  "webDir": "www",
+  "backgroundColor": "#0b0d17",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "scrollEnabled": false
+  },
+  "android": {
+    "backgroundColor": "#0b0d17",
+    "allowMixedContent": false
+  }
+}

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# macOS & IDE
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# Native build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Signing & secrets
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+.env.local
