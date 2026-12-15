@@ -110,6 +110,7 @@ window.VoidRun.Game = (function () {
     this.profile = window.VoidRun.Storage.getProfile();
     window.VoidRun.Audio.applySettings(this.profile);
     this.resetConfirmArmed = false;
+    this.deleteAcctConfirmArmed = false;
 
     this.animTime = 0;
     this.distance = 0;
@@ -1020,6 +1021,7 @@ window.VoidRun.Game = (function () {
   Game.prototype.openSettings = function () {
     this.state = STATE.SETTINGS;
     this.resetConfirmArmed = false;
+    this.deleteAcctConfirmArmed = false;
     this.renderSettings();
     this.showScreen(STATE.SETTINGS);
   };
@@ -1217,6 +1219,10 @@ window.VoidRun.Game = (function () {
     this.el.setSensitivity.textContent = sensLabels[p.swipeSensitivity] || t("sens_normal");
 
     this.el.setReset.textContent = this.resetConfirmArmed ? t("btn_reset_confirm") : t("btn_reset");
+    if (this.el.setDeleteAccount) {
+      this.el.setDeleteAccount.textContent = this.deleteAcctConfirmArmed ? t("btn_delete_confirm") : t("btn_delete_acct");
+      this.el.setDeleteAccount.disabled = false;
+    }
   };
 
   Game.prototype.toggleSetting = function (key) {
@@ -1298,6 +1304,39 @@ window.VoidRun.Game = (function () {
       window.VoidRun.Storage.cloudSyncStats().then(finishLogout).catch(finishLogout);
     } else {
       finishLogout();
+    }
+  };
+
+  Game.prototype.handleDeleteAccount = function () {
+    if (!this.deleteAcctConfirmArmed) {
+      this.deleteAcctConfirmArmed = true;
+      this.renderSettings();
+      return;
+    }
+    this.deleteAcctConfirmArmed = false;
+    if (this.el.setDeleteAccount) {
+      this.el.setDeleteAccount.disabled = true;
+      this.el.setDeleteAccount.textContent = t("btn_deleting");
+    }
+    var self = this;
+    var finishDelete = function () {
+      self.profile = window.VoidRun.Storage.getProfile();
+      self.highScore = 0;
+      window.VoidRun.Audio.applySettings(self.profile);
+      self.syncMuteIcons();
+      self.syncMenuStats();
+      self.renderMarket();
+      self.renderSettings();
+      if (self.el.usernameInput) self.el.usernameInput.value = "";
+      if (self.el.passwordInput) self.el.passwordInput.value = "";
+      if (self.el.usernameMsg) self.el.usernameMsg.textContent = "";
+      self.goToMenu();
+    };
+    if (window.VoidRun.Storage.cloudDeleteAccount) {
+      window.VoidRun.Storage.cloudDeleteAccount().then(finishDelete).catch(finishDelete);
+    } else {
+      window.VoidRun.Storage.resetAllData();
+      finishDelete();
     }
   };
 

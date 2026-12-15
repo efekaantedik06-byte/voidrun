@@ -76,7 +76,7 @@ window.VoidRun.Native = (function () {
     }
   }
 
-  // --- AdMob Rewarded Video (Native @capacitor-community/admob + Sleek Web Preview Modal) ---
+  // --- AdMob Rewarded Video (Native @capacitor-community/admob + iOS ATT + Web Preview Fallback) ---
   function initAds() {
     if (adsInitialized) return Promise.resolve(true);
     var plugins = getCapPlugins();
@@ -86,14 +86,36 @@ window.VoidRun.Native = (function () {
     }
     adsInitialized = true;
     var cfg = (window.VoidRun.CONFIG && window.VoidRun.CONFIG.ADMOB) || {};
-    return admob.initialize({
-      initializeForTesting: cfg.IS_TESTING !== false,
-    }).then(function () {
-      return true;
-    }).catch(function () {
-      adsInitialized = false;
-      return false;
-    });
+
+    // Request iOS App Tracking Transparency (ATT) permission before initializing AdMob
+    var attPromise = Promise.resolve();
+    if (
+      getPlatform() === "ios" &&
+      typeof admob.trackingAuthorizationStatus === "function" &&
+      typeof admob.requestTrackingAuthorization === "function"
+    ) {
+      attPromise = admob.trackingAuthorizationStatus()
+        .then(function (status) {
+          if (status && status.status === "notDetermined") {
+            return admob.requestTrackingAuthorization().catch(function () {});
+          }
+        })
+        .catch(function () {});
+    }
+
+    return attPromise
+      .then(function () {
+        return admob.initialize({
+          initializeForTesting: cfg.IS_TESTING !== false,
+        });
+      })
+      .then(function () {
+        return true;
+      })
+      .catch(function () {
+        adsInitialized = false;
+        return false;
+      });
   }
 
   function showRewardedAd(options) {
@@ -184,10 +206,51 @@ window.VoidRun.Native = (function () {
     });
   }
 
+  // --- Android Hardware Back Button & Browser History Back Guard ---
+  function initBackButton(handler) {
+    if (typeof handler !== "function") return;
+
+    // 1. Capacitor App Plugin (if installed)
+    var plugins = getCapPlugins();
+    var capApp = plugins && plugins.App;
+    if (capApp && typeof capApp.addListener === "function") {
+      try {
+        capApp.addListener("backButton", function () {
+          var handled = handler();
+          if (!handled && typeof capApp.exitApp === "function") {
+            capApp.exitApp();
+          }
+        });
+      } catch (e) {}
+    }
+
+    // 2. Standard Cordova / Capacitor WebView "backbutton" event
+    if (typeof document !== "undefined") {
+      document.addEventListener("backbutton", function (e) {
+        if (handler()) {
+          if (e && typeof e.preventDefault === "function") e.preventDefault();
+        }
+      }, false);
+    }
+
+    // 3. Mobile Browser / PWA History Back Trap
+    if (typeof window !== "undefined" && window.history && typeof window.history.pushState === "function") {
+      try {
+        window.history.pushState({ voidrunGuard: true }, "");
+        window.addEventListener("popstate", function () {
+          if (handler()) {
+            try { window.history.pushState({ voidrunGuard: true }, ""); } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+  }
+
   return {
     vibrate: vibrate,
     initAds: initAds,
     showRewardedAd: showRewardedAd,
+    initBackButton: initBackButton,
     isNativePlatform: isNativePlatform,
     getPlatform: getPlatform,
   };

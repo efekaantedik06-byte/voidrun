@@ -1,10 +1,14 @@
 // VOIDRUN - Offline Service Worker for PWA & Mobile Caching
-var CACHE_NAME = "voidrun-v2";
+var CACHE_NAME = "voidrun-v3";
 var ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
+  "./assets/fonts/silkscreen-400-latin-ext.woff2",
+  "./assets/fonts/silkscreen-400-latin.woff2",
+  "./assets/fonts/silkscreen-700-latin-ext.woff2",
+  "./assets/fonts/silkscreen-700-latin.woff2",
   "./js/config.js",
   "./js/storage.js",
   "./js/native.js",

@@ -966,6 +966,38 @@ window.VoidRun.Storage = (function () {
     return memProfile;
   }
 
+  function cloudDeleteAccount() {
+    var p = getProfile();
+    var uname = p && p.username ? String(p.username).trim() : "";
+    var lower = uname.toLowerCase();
+
+    var finishLocal = function (cloudDeleted) {
+      if (lower) {
+        try {
+          var reg = getRegistry();
+          if (reg && reg[lower]) {
+            delete reg[lower];
+            saveRegistry(reg);
+          }
+        } catch (e) {}
+      }
+      resetAllData();
+      return { ok: true, cloudDeleted: !!cloudDeleted };
+    };
+
+    if (!lower || !isCloudEnabled()) {
+      return Promise.resolve(finishLocal(false));
+    }
+
+    return sbFetch("players?username_lower=eq." + encodeURIComponent(lower), "DELETE")
+      .then(function (res) {
+        return finishLocal(res && res.ok);
+      })
+      .catch(function () {
+        return finishLocal(false);
+      });
+  }
+
   function getActiveMissions() {
     var p = getProfile();
     var pool = window.VoidRun.CONFIG.MISSION_POOL;
@@ -1349,6 +1381,7 @@ window.VoidRun.Storage = (function () {
     cloudAddFriend: cloudAddFriend,
     cloudRefreshFriends: cloudRefreshFriends,
     cloudGetGlobalLeaderboard: cloudGetGlobalLeaderboard,
+    cloudDeleteAccount: cloudDeleteAccount,
     buyUpgrade: buyUpgrade,
     buyConsumable: buyConsumable,
     consumeItem: consumeItem,

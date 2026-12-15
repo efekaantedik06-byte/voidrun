@@ -214,6 +214,7 @@
       setVibrate: document.getElementById("set-vibrate"),
       setSensitivity: document.getElementById("set-sensitivity"),
       setLogout: document.getElementById("set-logout"),
+      setDeleteAccount: document.getElementById("set-delete-account"),
       promoInput: document.getElementById("promo-input"),
       btnRedeemPromo: document.getElementById("btn-redeem-promo"),
       promoMsg: document.getElementById("promo-msg"),
@@ -288,6 +289,7 @@
     elements.setVibrate.addEventListener("click", function (e) { e.stopPropagation(); game.toggleSetting("vibrationEnabled"); });
     elements.setSensitivity.addEventListener("click", function (e) { e.stopPropagation(); game.toggleSetting("swipeSensitivity"); });
     if (elements.setLogout) elements.setLogout.addEventListener("click", function (e) { e.stopPropagation(); game.handleLogout(); });
+    if (elements.setDeleteAccount) elements.setDeleteAccount.addEventListener("click", function (e) { e.stopPropagation(); game.handleDeleteAccount(); });
     if (elements.btnRedeemPromo) elements.btnRedeemPromo.addEventListener("click", function (e) { e.stopPropagation(); game.handleRedeemPromo(); });
     elements.setReset.addEventListener("click", function (e) { e.stopPropagation(); game.handleResetData(); });
     elements.btnRevive.addEventListener("click", function (e) { e.stopPropagation(); game.reviveGame(false); });
@@ -477,6 +479,40 @@
     });
 
     game.start();
+
+    // Android Hardware Back Button & Mobile History Back Guard
+    if (window.VoidRun.Native && typeof window.VoidRun.Native.initBackButton === "function") {
+      window.VoidRun.Native.initBackButton(function () {
+        var adModal = document.getElementById("ad-modal");
+        if (adModal && !adModal.classList.contains("hidden")) {
+          var cancelBtn = document.getElementById("btn-ad-cancel");
+          if (cancelBtn) cancelBtn.click();
+          return true;
+        }
+        var st = game.state;
+        if (st === "playing") {
+          game.pauseGame();
+          return true;
+        }
+        if (st === "paused") {
+          game.resumeGame();
+          return true;
+        }
+        if (
+          st === "market" || st === "chests" || st === "daily" || st === "guide" ||
+          st === "settings" || st === "badges" || st === "wheel" || st === "friends" ||
+          st === "challenge" || st === "onboarding" || st === "gameover"
+        ) {
+          game.goToMenu();
+          return true;
+        }
+        if (st === "chest_open") {
+          if (typeof game.finishChestOpen === "function") game.finishChestOpen();
+          return true;
+        }
+        return false; // On main menu -> allow normal app exit
+      });
+    }
 
     // Animated Splash / Loading Intro Screen (1.8s smooth boot + tap-to-skip)
     var splashEl = document.getElementById("splash-screen");
